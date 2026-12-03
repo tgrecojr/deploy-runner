@@ -54,13 +54,14 @@ check "runner state links point into the tmpfs" 0 inside '
     [ "$(readlink "/opt/actions-runner/$name")" = "/home/runner/state/$name" ] || exit 1
   done'
 
-mkdir "$work/empty" "$work/updatable" "$work/dummy"
+mkdir "$work/empty" "$work/updatable" "$work/relative" "$work/dummy"
 check "exits 78 when there is no registration" 78 \
   docker run "${flags[@]}" --mount "type=bind,src=$work/empty,dst=/credentials,readonly" "$image"
 
 # Made-up registrations that point at a closed local port: nothing leaves the container.
-registration() { # registration <dir> <extra json>
-  printf '{"agentId":1,"agentName":"smoke","poolId":1,"serverUrl":"http://127.0.0.1:9","gitHubUrl":"http://127.0.0.1:9/o/r","workFolder":"_work"%s}\n' "$2" >"$1/.runner"
+registration() { # registration <dir> <extra json> [work folder]
+  printf '{"agentId":1,"agentName":"smoke","poolId":1,"serverUrl":"http://127.0.0.1:9","gitHubUrl":"http://127.0.0.1:9/o/r","workFolder":"%s"%s}\n' \
+    "${3:-/home/runner/state/_work}" "$2" >"$1/.runner"
   echo '{}' >"$1/.credentials"
   echo '{}' >"$1/.credentials_rsaparams"
   chmod 0644 "$1"/.runner "$1"/.credentials "$1"/.credentials_rsaparams
@@ -68,6 +69,10 @@ registration() { # registration <dir> <extra json>
 registration "$work/updatable" ''
 check "exits 78 when the registration allows self-update" 78 \
   docker run "${flags[@]}" --mount "type=bind,src=$work/updatable,dst=/credentials,readonly" "$image"
+
+registration "$work/relative" ',"disableUpdate":true' _work
+check "exits 78 when the work folder is not the tmpfs path itself" 78 \
+  docker run "${flags[@]}" --mount "type=bind,src=$work/relative,dst=/credentials,readonly" "$image"
 
 # With a registration that passes the checks the runner itself is started. The
 # registration is not real, so the runner gives up; what matters is that it ran
