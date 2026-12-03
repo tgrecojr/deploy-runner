@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2016  # the snippets in single quotes expand inside the container
-# Smoke test of a built image, run with the flags the supervisor uses (read-only
+# Smoke test of a built image, run with the flags it is deployed with (read-only
 # root, no capabilities, uid 1000, tmpfs home) and no network.
 #
 #   tests/smoke.sh [image]      default image: deploy-runner:dev

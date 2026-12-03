@@ -6,8 +6,8 @@
 #   2. start the runner for a single job
 #   3. when that job is over, make sure the runner stops, and exit
 #
-# The supervisor (a systemd unit on the host) then deletes this container and
-# starts a new one, so nothing a job wrote survives into the next job.
+# Docker's restart policy then starts the container again. Everything a job wrote
+# was on tmpfs, which is emptied on restart, so nothing survives into the next job.
 set -euo pipefail
 
 readonly RUNNER_ROOT=/opt/actions-runner

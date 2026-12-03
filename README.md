@@ -7,8 +7,9 @@ Published, signed, as `ghcr.io/tgrecojr/deploy-runner`.
 It is deliberately small and deliberately rigid:
 
 - **One job per container.** The entrypoint starts the runner for a single job and
-  exits. The supervisor on the host deletes the container and starts a new one, so
-  nothing a job wrote is there for the next job.
+  exits. Docker's restart policy starts it again, and everything a job wrote was
+  on tmpfs, which Docker empties on every restart, so nothing is there for the
+  next job.
 - **One workflow.** A hook that runs before the first step refuses every job that is
   not the deploy workflow of `tgrecojr/greco-home-builder`, on `main`, started by a
   push or by hand. The allowed values are constants in the image.
@@ -57,17 +58,22 @@ deploy-runner hook=job-started decision=rejected reason="workflow" repository="â
 
 ## Running it
 
-The supervisor is a systemd unit managed in `greco-home-builder`. What it runs:
+It is deployed by Ansible from `greco-home-builder` (role `deploy_runner`) as an
+ordinary container with a restart policy. The equivalent command:
 
 ```bash
-docker run --rm --name deploy-runner --network runner \
+docker run -d --name deploy-runner --network runner --restart unless-stopped \
   --read-only --cap-drop ALL --security-opt no-new-privileges \
   --user 1000:1000 --memory 2g \
   --tmpfs /home/runner:exec,uid=1000,gid=1000,size=2g \
   --tmpfs /tmp:exec,size=1g \
   --mount type=bind,src=/opt/docker/deploy-runner/credentials,dst=/credentials,readonly \
-  ghcr.io/tgrecojr/deploy-runner:<version>@sha256:<digest>
+  ghcr.io/tgrecojr/deploy-runner:latest@sha256:<digest>
 ```
+
+The read-only root and the tmpfs mounts are what make a restarted container
+clean: do not run this image with a writable root or a volume in their place.
+`docker stop deploy-runner` keeps it stopped until it is started again.
 
 Exit status: the runner's own, or `78` when the registration is missing or was made
 without `--disableupdate`.
@@ -86,7 +92,7 @@ docker run --rm --network runner \
   --tmpfs /home/runner:exec,uid=1000,gid=1000,size=2g --tmpfs /tmp:exec,size=1g \
   --mount type=bind,src=/opt/docker/deploy-runner/credentials,dst=/credentials \
   -e REGISTRATION_TOKEN --entrypoint /opt/register.sh \
-  ghcr.io/tgrecojr/deploy-runner:<version>@sha256:<digest>
+  ghcr.io/tgrecojr/deploy-runner:latest@sha256:<digest>
 
 unset REGISTRATION_TOKEN
 ```

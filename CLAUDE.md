@@ -17,7 +17,7 @@ on `main`. Design: `greco-home-builder/docs/deploy-on-merge-plan.md`.
 - `scripts/check.sh --quick` — lint and hook tests only (no Docker)
 - `bash tests/test_hooks.sh` — hook tests
 - `docker build -t deploy-runner:dev .` — build
-- `bash tests/smoke.sh deploy-runner:dev` — run the built image under the supervisor's flags
+- `bash tests/smoke.sh deploy-runner:dev` — run the built image under the flags it is deployed with
 
 ## Architecture
 - `Dockerfile` — multi-stage. Runner, uv and cosign are copied from their publishers'
