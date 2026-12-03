@@ -35,6 +35,14 @@ if ! grep -Eq '"disableUpdate"[[:space:]]*:[[:space:]]*true' "$STATE/.runner"; t
   exit 78
 fi
 
+# The work folder must be the tmpfs path itself. Through the `_work` symlink in
+# the runner directory, actions/checkout's fetch fails: git does not follow a
+# symlink when matching the include that holds the job's token (register.sh).
+if ! grep -Eq '"workFolder"[[:space:]]*:[[:space:]]*"/home/runner/state/_work"' "$STATE/.runner"; then
+  log "the registration's workFolder is not /home/runner/state/_work: set it in .runner in the credentials directory, or register again"
+  exit 78
+fi
+
 export ACTIONS_RUNNER_HOOK_JOB_STARTED=/opt/hooks/job-started.sh
 export ACTIONS_RUNNER_HOOK_JOB_COMPLETED=/opt/hooks/job-completed.sh
 

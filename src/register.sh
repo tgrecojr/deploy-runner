@@ -36,6 +36,12 @@ mkdir -p "$REGISTER_ROOT"
 cp -a "$RUNNER_ROOT/bin" "$REGISTER_ROOT/bin"
 cd "$REGISTER_ROOT"
 
+# --work is the tmpfs folder itself, not `_work` (which the runner would resolve
+# to a symlink under $RUNNER_ROOT): actions/checkout keeps its token in a git
+# include that is keyed on the path of the work folder, and git does not follow
+# a symlink when matching it, so every fetch would fail for want of credentials.
+# The entrypoint refuses a registration with any other work folder.
+#
 # --disableupdate: the image is the unit that is reviewed and pinned, so the
 # runner must never replace itself. The entrypoint refuses a registration
 # without it. Not --ephemeral: that registration dies with its first job, and
@@ -45,7 +51,7 @@ cd "$REGISTER_ROOT"
   --token "$REGISTRATION_TOKEN" \
   --name "$name" \
   --labels "$labels" --no-default-labels \
-  --work _work \
+  --work /home/runner/state/_work \
   --disableupdate
 
 for file in .runner .credentials .credentials_rsaparams; do

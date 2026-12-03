@@ -75,8 +75,9 @@ The read-only root and the tmpfs mounts are what make a restarted container
 clean: do not run this image with a writable root or a volume in their place.
 `docker stop deploy-runner` keeps it stopped until it is started again.
 
-Exit status: the runner's own, or `78` when the registration is missing or was made
-without `--disableupdate`.
+Exit status: the runner's own, or `78` when the registration is missing, was made
+without `--disableupdate`, or has a work folder other than `/home/runner/state/_work`
+(`register.sh` sets both).
 
 ## Registering
 
