@@ -82,5 +82,18 @@ check "starts the runner and exits when the runner does" 0 bash -c '
     ! grep -Eqi "read-only file system|unhandled exception|permission denied" <<<"$out"
 ' _ "${flags[@]}" --mount "type=bind,src=$work/dummy,dst=/credentials,readonly" "$image"
 
+# Registration needs GitHub and a real token, so this stops at the first network
+# call. What it proves is that the runner gets that far: on a read-only root,
+# before any registration exists, without aborting.
+mkdir "$work/register" && chmod 0777 "$work/register"
+check "register.sh starts the runner's configure step" 0 bash -c '
+  out=$(timeout 120 docker run "$@" 2>&1); status=$?
+  echo "$out"
+  [ "$status" -ne 0 ] && [ "$status" -ne 124 ] &&
+    grep -q "Self-hosted runner registration" <<<"$out" &&
+    ! grep -Eqi "read-only file system|unhandled exception|permission denied|core dumped" <<<"$out"
+' _ "${flags[@]}" --mount "type=bind,src=$work/register,dst=/credentials" \
+  -e REGISTRATION_TOKEN=not-a-token --entrypoint /opt/register.sh "$image"
+
 [ "$failures" -eq 0 ] && echo "all smoke checks passed"
 exit "$((failures > 0))"

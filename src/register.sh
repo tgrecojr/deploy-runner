@@ -11,7 +11,7 @@
 set -euo pipefail
 
 readonly RUNNER_ROOT=/opt/actions-runner
-readonly STATE=/home/runner/state
+readonly REGISTER_ROOT=/home/runner/register
 readonly CREDENTIALS=/credentials
 
 repository=${RUNNER_REPOSITORY:-tgrecojr/greco-home-builder}
@@ -27,13 +27,20 @@ if [ ! -w "$CREDENTIALS" ]; then
   exit 73
 fi
 
-mkdir -p "$STATE/_diag" "$STATE/_work"
+# The runner is configured from a copy of its binaries on tmpfs, not from
+# $RUNNER_ROOT. There the registration files are symlinks into the tmpfs state
+# folder (Dockerfile), which point at nothing before a registration exists, and
+# the runner aborts on a `.credentials` it can see but not read. It writes its
+# files to the folder above its `bin`, so here they land in $REGISTER_ROOT.
+mkdir -p "$REGISTER_ROOT"
+cp -a "$RUNNER_ROOT/bin" "$REGISTER_ROOT/bin"
+cd "$REGISTER_ROOT"
 
 # --disableupdate: the image is the unit that is reviewed and pinned, so the
 # runner must never replace itself. The entrypoint refuses a registration
 # without it. Not --ephemeral: that registration dies with its first job, and
 # this one is reused by a fresh container per job.
-"$RUNNER_ROOT/bin/Runner.Listener" configure --unattended \
+"$REGISTER_ROOT/bin/Runner.Listener" configure --unattended \
   --url "https://github.com/$repository" \
   --token "$REGISTRATION_TOKEN" \
   --name "$name" \
@@ -42,6 +49,6 @@ mkdir -p "$STATE/_diag" "$STATE/_work"
   --disableupdate
 
 for file in .runner .credentials .credentials_rsaparams; do
-  install -m 0600 "$STATE/$file" "$CREDENTIALS/$file"
+  install -m 0600 "$REGISTER_ROOT/$file" "$CREDENTIALS/$file"
 done
 echo "registered $name for $repository; registration written to $CREDENTIALS"
