@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+# Read-only by default; a job that needs more says so.
+permissions:
+  contents: read
+
+jobs:
+  # actionlint and zizmor over this repository's workflows.
+  workflows:
+    name: Lint
+    permissions:
+      contents: read
+    uses: chainringlabs/ci/.github/workflows/workflow-lint.yml@4dc95715e7b5c5362334341c4365ba774213cfb8 # v2.1.1
+
+  # shellcheck and the hook tests. Nothing is installed: both are on the runner.
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: shellcheck
+        run: shellcheck src/*.sh src/hooks/*.sh tests/*.sh scripts/*.sh
+      - name: Hook tests
+        run: bash tests/test_hooks.sh
+
+  # Builds the image and runs it with the flags the supervisor uses.
+  smoke:
+    name: Smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: docker build -t deploy-runner:dev .
+      - name: Smoke test
+        run: bash tests/smoke.sh deploy-runner:dev
+
+  # The organization's shared publish workflow: pushes to GHCR (latest, semver,
+  # sha), signs with cosign and attaches an SPDX SBOM and build provenance.
+  image:
+    needs: [workflows, test, smoke]
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    uses: chainringlabs/ci/.github/workflows/docker-publish.yml@4dc95715e7b5c5362334341c4365ba774213cfb8 # v2.1.1

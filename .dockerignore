@@ -1,0 +1,3 @@
+# Only src/ goes into the image. Everything else, .git/ and .env included, stays out.
+*
+!src/

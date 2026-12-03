@@ -1,0 +1,11 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>chainringlabs/renovate-config"],
+  "packageRules": [
+    {
+      "description": "This image holds the authority to deploy. Every change to it is reviewed; nothing merges by itself.",
+      "matchPackageNames": ["*"],
+      "automerge": false
+    }
+  ]
+}
