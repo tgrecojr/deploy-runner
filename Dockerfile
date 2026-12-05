@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # The deploy runner: a GitHub Actions runner that executes exactly one job and
 # exits. Everything in it is copied from an image pinned by digest; nothing is
 # downloaded by URL, so there are no checksums to keep by hand and Renovate can
