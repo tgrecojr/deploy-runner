@@ -8,7 +8,7 @@ FROM ghcr.io/actions/actions-runner:2.339.1@sha256:c42d2486c3e48af611257202bf161
 FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 FROM ghcr.io/sigstore/cosign/cosign:v3.1.7@sha256:14c59b6bf8c81a92558aef3628978860e0ca4997797cff8d1bb363d61266134d AS cosign
 
-FROM debian:trixie-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS assemble
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS assemble
 
 # The runner as GitHub ships it. The root file system is read-only at run time,
 # so everything the runner writes next to itself becomes a link into the tmpfs
@@ -26,7 +26,7 @@ COPY --from=uv /uv /uvx /usr/local/bin/
 ENV UV_PYTHON_INSTALL_DIR=/opt/python
 RUN uv python install 3.15
 
-FROM debian:trixie-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 # git, the SSH client and curl are what the deploy job uses; the libraries are
 # what the runner (.NET) needs.
